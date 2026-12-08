@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { APP_CONFIG } from './config.js';
 import { createBackend } from './services/backends.js';
 import { createFirebaseAuthBackend } from './services/authBackend.js';
+import { createAltaCuentas } from './services/altaCuentas.js';
 import { useResource } from './services/useResource.js';
 import { useCourseData } from './services/useCourseData.js';
 import {
@@ -30,6 +31,12 @@ export function App() {
     // historica: ver handleLogin.
     const authBackend = useMemo(
         () => (backend.kind === 'firebase' ? createFirebaseAuthBackend(APP_CONFIG.firebase) : null),
+        [backend]
+    );
+    // Crea cuentas de estudiante desde la app (solo contra 'firebase'). Con
+    // 'local' no hay Firebase Auth: el alta sigue pidiendo clave en el modal.
+    const altaCuentas = useMemo(
+        () => (backend.kind === 'firebase' ? createAltaCuentas(APP_CONFIG.firebase) : null),
         [backend]
     );
 
@@ -314,6 +321,7 @@ export function App() {
                 onExportData={handleExportData}
                 onImportData={handleImportData}
                 backendKind={backend.kind}
+                altaCuentas={altaCuentas}
                 curso={curso}
                 cursos={cursos}
                 setCursos={setCursos}

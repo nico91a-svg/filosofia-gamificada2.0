@@ -3,19 +3,29 @@
 // usa este modulo: sigue verificando con verifyProfesor/findStudentByCredentials
 // de auth.js, igual que antes de este cambio.
 //
-// El rol, el curso y (para estudiantes) el id dentro del curso viajan en los
-// custom claims del token. Esta app nunca puede fijarlos, solo leerlos: se
-// fijan con el Admin SDK desde scripts/gestionar-cuentas.mjs, que se corre a
-// mano fuera de la app. Ver docs/SEGURIDAD.md.
+// Firebase Authentication responde SOLO por "quien eres" (el uid). El rol, el
+// curso y (para estudiantes) el id dentro del curso NO viajan en el token:
+// viven en el nodo `usuarios/<uid>` de la base de datos, que solo el docente
+// puede escribir (ver database.rules.json y services/altaCuentas.js). Esta app
+// nunca se auto-asigna un rol: solo lee el perfil que corresponde a su uid.
+// Ver docs/SEGURIDAD.md.
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/auth';
+import 'firebase/compat/database';
 
-function claimsOf(user) {
-    return user.getIdTokenResult().then(({ claims }) => ({
-        role: claims.role || null,
-        cursoId: claims.cursoId || null,
-        studentId: claims.studentId !== undefined ? claims.studentId : null
-    }));
+// Lee el perfil de autorizacion del usuario desde `usuarios/<uid>`. Devuelve
+// siempre la misma forma que consumia App.jsx cuando esto venia de los custom
+// claims; si no hay perfil (cuenta recien creada sin rol asignado), role queda
+// en null y App lo rechaza igual que antes.
+function perfilDe(app, user) {
+    return app.database().ref('usuarios/' + user.uid).once('value').then((snap) => {
+        const perfil = snap.val() || {};
+        return {
+            role: perfil.role || null,
+            cursoId: perfil.cursoId || null,
+            studentId: perfil.studentId !== undefined && perfil.studentId !== null ? perfil.studentId : null
+        };
+    });
 }
 
 export function createFirebaseAuthBackend(config) {
@@ -26,7 +36,7 @@ export function createFirebaseAuthBackend(config) {
         kind: 'firebase',
 
         signIn(email, password) {
-            return auth.signInWithEmailAndPassword(email, password).then(({ user }) => claimsOf(user));
+            return auth.signInWithEmailAndPassword(email, password).then(({ user }) => perfilDe(app, user));
         },
 
         signOut() {
@@ -40,7 +50,7 @@ export function createFirebaseAuthBackend(config) {
                 const unsubscribe = auth.onAuthStateChanged((user) => {
                     unsubscribe();
                     if (!user) return resolve(null);
-                    claimsOf(user).then(resolve);
+                    perfilDe(app, user).then(resolve);
                 });
             });
         }

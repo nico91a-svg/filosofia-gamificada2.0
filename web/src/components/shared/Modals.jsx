@@ -10,42 +10,105 @@ import { getNivel } from '../../domain/niveles.js';
 // Modals compartidos
 const { useState, useEffect } = React;
 
+// Muestra una clave recien generada con boton para copiarla. La clave solo se
+// ve una vez: no se guarda en la base de datos (la custodia Firebase Auth).
+export const CredencialClave = ({ clave }) => {
+    const [copiado, setCopiado] = useState(false);
+    const copiar = () => {
+        try {
+            navigator.clipboard.writeText(clave).then(() => {
+                setCopiado(true);
+                setTimeout(() => setCopiado(false), 2000);
+            }).catch(() => {});
+        } catch { /* sin portapapeles: la clave igual esta a la vista */ }
+    };
+    return (
+        <div className="flex items-center gap-2">
+            <code className="flex-1 bg-gray-900 text-emerald text-lg tracking-widest rounded-none p-3 select-all text-center">{clave}</code>
+            <button onClick={copiar} className="px-3 py-3 bg-arcane hover:bg-arcane/80 text-white text-xs rounded-none">
+                {copiado ? '¡Copiada!' : 'Copiar'}
+            </button>
+        </div>
+    );
+};
+
 // Modal para agregar estudiante.
 //
-// Contra el backend 'firebase' (produccion) este formulario NO pide ni
-// guarda contraseña: la cuenta real se crea aparte, con
-// scripts/gestionar-cuentas.mjs (ver docs/SEGURIDAD.md). Guardar una clave en
-// la base de datos es justamente lo que esas reglas estan evitando. Contra
-// 'local' (desarrollo sin red, tests e2e) se mantiene el campo, porque ahi no
-// hay Firebase Authentication con el que crear una cuenta real.
-export const AddStudentModal = ({ onClose, onAdd, backendKind, cursoId }) => {
+// Contra el backend 'firebase' (produccion) este formulario NO pide ni guarda
+// contraseña: al guardar crea la cuenta real desde la app (services/altaCuentas,
+// ver docs/SEGURIDAD.md) y muestra una clave generada al azar para entregarla.
+// Guardar una clave en la base de datos es justamente lo que las reglas evitan.
+// Contra 'local' (desarrollo sin red, tests e2e) se mantiene el campo, porque
+// ahi no hay Firebase Authentication con el que crear una cuenta real.
+export const AddStudentModal = ({ onClose, onAdd, backendKind, cursoId, altaCuentas }) => {
     const esLocal = backendKind === 'local';
     const [formData, setFormData] = useState({
         nombreSocial: '', nombreLegal: '', genero: '', clase: '', password: ''
     });
-    const [creado, setCreado] = useState(null);
+    const [creado, setCreado] = useState(null); // resultado de altaCuentas.crearCuentaEstudiante
+    const [creando, setCreando] = useState(false);
+    const [errorAlta, setErrorAlta] = useState('');
     const clases = CLASES_FILOSOFICAS;
 
     if (creado) {
-        const comando = 'node scripts/gestionar-cuentas.mjs crear-estudiante ' +
-            cursoId + ' "' + creado.nombreSocial + '" ' + creado.id;
         return (
             <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto">
                 <div className="panel-pixel-dark p-5 sm:p-6 max-w-md w-full my-4">
-                    <h3 className="text-xl font-bold mb-4">{creado.nombreSocial} fue agregado/a</h3>
-                    <p className="text-sm text-arcane mb-3">
-                        Para que pueda entrar, crea su cuenta real corriendo esto en una terminal
-                        (requiere la clave de servicio del proyecto — ver <code>docs/SEGURIDAD.md</code>):
-                    </p>
-                    <pre className="bg-gray-900 text-emerald text-xs rounded-none p-3 mb-4 overflow-x-auto select-all">{comando}</pre>
-                    <p className="text-xs text-arcane mb-4">
-                        El comando genera una clave al azar y te dice dónde queda guardada para que se la entregues.
-                    </p>
+                    <h3 className="text-xl font-bold mb-4">{creado.nombreSocial} ya puede entrar</h3>
+                    {creado.estado === 'creada' ? (
+                        <>
+                            <p className="text-sm text-arcane mb-2">
+                                Entrega esta clave a {creado.nombreSocial}. Para entrar: elige el curso,
+                                escribe su nombre social y esta clave.
+                            </p>
+                            <CredencialClave clave={creado.clave} />
+                            <p className="text-gold text-xs mt-3 mb-4">
+                                ⚠️ Anótala ahora: por seguridad no se guarda y no se vuelve a mostrar.
+                                Si se pierde, podrás generar una nueva.
+                            </p>
+                        </>
+                    ) : (
+                        <p className="text-sm text-arcane mb-4">
+                            Ya existía una cuenta para {creado.nombreSocial}, así que no se generó una clave
+                            nueva. Si olvidó la suya, usa la opción de restablecer clave.
+                        </p>
+                    )}
                     <button onClick={onClose} className="w-full bg-emerald hover:bg-emerald/80 text-white py-2 rounded-none">Listo</button>
                 </div>
             </div>
         );
     }
+
+    const guardar = async () => {
+        if (!(formData.nombreSocial && formData.genero && formData.clase && (!esLocal || formData.password))) {
+            alert('Por favor completa nombre social, genero y clase' + (esLocal ? ' y contraseña' : ''));
+            return;
+        }
+        const nuevo = onAdd({
+            nombre: formData.nombreSocial,
+            nombreSocial: formData.nombreSocial,
+            nombreLegal: formData.nombreLegal || formData.nombreSocial,
+            genero: formData.genero,
+            clase: formData.clase,
+            ...(esLocal ? { password: formData.password } : {})
+        });
+        if (esLocal || !altaCuentas) { onClose(); return; }
+        setCreando(true);
+        setErrorAlta('');
+        try {
+            const res = await altaCuentas.crearCuentaEstudiante({
+                cursoId,
+                studentId: nuevo.id,
+                nombreSocial: nuevo.nombreSocial || nuevo.nombre
+            });
+            setCreado(res);
+        } catch (e) {
+            setErrorAlta('No se pudo crear la cuenta: ' + (e && e.message ? e.message : 'error desconocido') +
+                '. El estudiante quedó en la lista; reintenta su cuenta más tarde.');
+        } finally {
+            setCreando(false);
+        }
+    };
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto">
@@ -56,8 +119,11 @@ export const AddStudentModal = ({ onClose, onAdd, backendKind, cursoId }) => {
                 </div>
                 {!esLocal && (
                     <div className="bg-gold/10 border border-gold-dark rounded-none p-3 mb-4">
-                        <p className="text-gold text-xs">Esto agrega el registro del estudiante. Su cuenta para entrar se crea aparte, con un comando que te mostraremos al guardar.</p>
+                        <p className="text-gold text-xs">Al guardar se crea su cuenta y te mostramos la clave para entregarle. No necesitas terminal.</p>
                     </div>
+                )}
+                {errorAlta && (
+                    <div className="bg-ruby/20 border border-ruby text-parchment text-xs rounded-none p-3 mb-4">{errorAlta}</div>
                 )}
                 <input type="text" placeholder="Nombre social (como quiere ser llamado/a)" value={formData.nombreSocial}
                     onChange={(e) => setFormData({ ...formData, nombreSocial: e.target.value })}
@@ -83,23 +149,11 @@ export const AddStudentModal = ({ onClose, onAdd, backendKind, cursoId }) => {
                         className="input-pixel w-full px-4 py-2 mb-4" />
                 )}
                 <div className="flex gap-2">
-                    <button onClick={() => {
-                        if (formData.nombreSocial && formData.genero && formData.clase && (!esLocal || formData.password)) {
-                            const nuevo = onAdd({
-                                nombre: formData.nombreSocial,
-                                nombreSocial: formData.nombreSocial,
-                                nombreLegal: formData.nombreLegal || formData.nombreSocial,
-                                genero: formData.genero,
-                                clase: formData.clase,
-                                ...(esLocal ? { password: formData.password } : {})
-                            });
-                            if (esLocal) onClose();
-                            else setCreado(nuevo);
-                        } else {
-                            alert('Por favor completa nombre social, genero y clase' + (esLocal ? ' y contraseña' : ''));
-                        }
-                    }} className="flex-1 bg-emerald hover:bg-emerald/80 text-white py-2 rounded-none">Agregar</button>
-                    <button onClick={onClose} className="px-6 bg-dungeon-600 hover:bg-stone text-parchment py-2 rounded-none">Cancelar</button>
+                    <button onClick={guardar} disabled={creando}
+                        className="flex-1 bg-emerald hover:bg-emerald/80 disabled:opacity-60 text-white py-2 rounded-none">
+                        {creando ? 'Creando cuenta…' : 'Agregar'}
+                    </button>
+                    <button onClick={onClose} disabled={creando} className="px-6 bg-dungeon-600 hover:bg-stone disabled:opacity-60 text-parchment py-2 rounded-none">Cancelar</button>
                 </div>
             </div>
         </div>

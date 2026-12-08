@@ -32,10 +32,20 @@ nadie, así que no protege nada de verdad.
 
 Cómo funciona:
 
-- **Rol y curso van en custom claims** del token de cada cuenta
-  (`role: 'docente'` o `role: 'estudiante', cursoId, studentId`). Los fija el
-  Admin SDK desde `web/scripts/gestionar-cuentas.mjs`, que se corre a mano
-  desde una terminal — nunca desde la app ni desde este repositorio.
+- **Rol y curso viven en un nodo `usuarios/<uid>`** de la base de datos
+  (`{ role: 'docente' }` o `{ role: 'estudiante', cursoId, studentId }`), NO en
+  custom claims. Ese nodo solo lo puede escribir un docente (ver
+  `database.rules.json`), así que un estudiante no puede auto-asignarse rol ni
+  curso. Firebase Authentication responde solo "quién eres" (el `uid`);
+  `web/src/services/authBackend.js` lee el perfil que corresponde a ese `uid`.
+- **El alta de estudiantes se hace desde la app**, sin terminal: el panel
+  docente ("Agregar estudiante" uno a uno, o "Importar estudiantes" por
+  plantilla CSV) crea la cuenta de Authentication en una app secundaria de
+  Firebase —para no cerrar la sesión del docente— y el docente escribe el
+  perfil en `usuarios/<uid>` (`web/src/services/altaCuentas.js`). La clave se
+  genera al azar, se muestra una vez para entregarla y nunca se guarda en la
+  base. `web/scripts/gestionar-cuentas.mjs` queda solo para el **bootstrap del
+  docente** (su cuenta no puede crearse a sí misma) y emergencias.
 - **El correo que pide Firebase Authentication es sintético**, no uno real:
   se deriva del nombre social y el curso (`emailEstudiante` en
   `web/src/services/auth.js`, mismo cálculo en el script). La pantalla de
@@ -64,9 +74,9 @@ Cómo funciona:
   define para los tests).
 - Contra `firebase`, el formulario "Agregar estudiante" (panel docente) **ya
   no pide ni guarda contraseña**: guardar una clave en la base de datos es
-  justo lo que las reglas están evitando. Al guardar, muestra el comando
-  exacto de `gestionar-cuentas.mjs crear-estudiante` (con el `studentId` ya
-  asignado) para que crees la cuenta real aparte.
+  justo lo que las reglas están evitando. Al guardar, crea la cuenta real en el
+  acto (`altaCuentas.js`) y muestra la clave generada para que la entregues;
+  "Importar estudiantes" hace lo mismo para una plantilla CSV completa.
 - **Las claves nuevas se generan al azar, nunca se reutilizan las antiguas.**
   `crear-estudiante`/`migrar-roster`/`restablecer-clave` generan una clave si
   no les pasas una (10 caracteres, sin 0/O/1/l/I para que se puedan copiar a
@@ -115,12 +125,12 @@ práctica:
 2. Firebase Console → Configuración del proyecto → Cuentas de servicio →
    "Generar nueva clave privada" → guardar ese JSON **fuera** de este
    repositorio.
-3. Con esa clave en `GOOGLE_APPLICATION_CREDENTIALS`, correr
-   `npm run gestionar-cuentas -- <comando>` desde `web/` (ver la ayuda del
-   script: crear la cuenta docente, probar en `sandbox`, y por último
-   `migrar-roster` y `migrar-nombres-legales` sobre el curso real — eso es lo
-   que de verdad saca las claves y los nombres legales de donde cualquiera
-   del curso los podía leer).
+3. Con esa clave en `GOOGLE_APPLICATION_CREDENTIALS`, correr **una sola vez**
+   `npm run gestionar-cuentas -- crear-docente profesor` desde `web/` para el
+   bootstrap del docente (crea su cuenta y siembra `usuarios/<uid>`). A partir
+   de ahí, los estudiantes se crean desde la app (no se necesita la terminal).
+   Si venías de un roster viejo con claves/nombres legales en la base, corre
+   también `migrar-roster` y `migrar-nombres-legales` sobre ese curso.
 4. Probar todo primero con `npm run test:rules` (emulador, no toca ningún
    proyecto) y después de punta a punta contra el proyecto de pruebas (ver
    `docs/ENSAYO.md`) — nunca contra el real antes de estar conforme.

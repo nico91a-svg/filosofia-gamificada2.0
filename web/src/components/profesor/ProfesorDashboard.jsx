@@ -16,6 +16,7 @@ import { Icons } from '../shared/Icons.jsx';
 import { MISIONES_DB, getMisionesDeClase } from '../../domain/misiones.js';
 import { RUBRICS_HABILIDADES as RUBRICS_HABILIDADES_D, RUBRICS_XP as RUBRICS_XP_D, TIPOS_ACTIVIDAD as TIPOS_ACTIVIDAD_D } from '../../domain/tipos-actividad.js';
 import { RegistroMasivo } from './RegistroMasivo.jsx';
+import { ImportarEstudiantes } from './ImportarEstudiantes.jsx';
 import { getNivel } from '../../domain/niveles.js';
 import { ThemeToggle } from '../shared/ThemeToggle.jsx';
 import { ArtefactoIcon } from '../pixel/ArtefactoIcon.jsx';
@@ -34,7 +35,7 @@ export const ProfesorDashboard = function ProfesorDashboard({
     onLogout, onExportData, onImportData,
     onResetUnidades, unidadesPersonalizadas,
     curso, cursos, setCursos, currentCursoId, setCurrentCursoId,
-    backendKind
+    backendKind, altaCuentas
 }) {
     // Habilidades, tipos de actividad y rúbricas salen del ruleset del curso
     // (ver domain/rulesets.js). Si no llega ruleset, se usan los valores por
@@ -49,6 +50,7 @@ export const ProfesorDashboard = function ProfesorDashboard({
     // ---- Estado interno ----
     const [activeTab, setActiveTab] = useState('dashboard');
     const [showAddStudent, setShowAddStudent] = useState(false);
+    const [showImportStudents, setShowImportStudents] = useState(false);
     const [showEditStudent, setShowEditStudent] = useState(null);
     const [showStudentDetail, setShowStudentDetail] = useState(null);
     const [showAddActivity, setShowAddActivity] = useState(false);
@@ -774,10 +776,18 @@ export const ProfesorDashboard = function ProfesorDashboard({
                     <div>
                         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                             <h2 className="text-2xl font-bold text-parchment">Ranking de Estudiantes</h2>
-                            <button onClick={function() { setShowAddStudent(true); }}
-                                className="flex items-center gap-2 bg-emerald hover:bg-emerald/80 text-white px-5 py-2 rounded-none font-semibold transition">
-                                <Icons.Plus size={18} /> Agregar Estudiante
-                            </button>
+                            <div className="flex flex-wrap gap-2">
+                                {altaCuentas && (
+                                    <button onClick={function() { setShowImportStudents(true); }}
+                                        className="flex items-center gap-2 bg-arcane hover:bg-arcane/80 text-white px-5 py-2 rounded-none font-semibold transition">
+                                        <Icons.Plus size={18} /> Importar Estudiantes
+                                    </button>
+                                )}
+                                <button onClick={function() { setShowAddStudent(true); }}
+                                    className="flex items-center gap-2 bg-emerald hover:bg-emerald/80 text-white px-5 py-2 rounded-none font-semibold transition">
+                                    <Icons.Plus size={18} /> Agregar Estudiante
+                                </button>
+                            </div>
                         </div>
                         {students.length === 0 ? (
                             <div className="panel-pixel p-12 text-center text-arcane/70">
@@ -1375,6 +1385,16 @@ export const ProfesorDashboard = function ProfesorDashboard({
                     onClose={function() { setShowAddStudent(false); }}
                     onAdd={addStudent}
                     backendKind={backendKind}
+                    cursoId={curso.id}
+                    altaCuentas={altaCuentas}
+                />
+            )}
+
+            {showImportStudents && altaCuentas && (
+                <ImportarEstudiantes
+                    onClose={function() { setShowImportStudents(false); }}
+                    onAdd={addStudent}
+                    altaCuentas={altaCuentas}
                     cursoId={curso.id}
                 />
             )}

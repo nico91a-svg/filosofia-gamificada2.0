@@ -1,6 +1,11 @@
-// Gestion de cuentas reales (docente + estudiantes) para Firebase Authentication,
-// y migracion de las claves de estudiante fuera de la base de datos.
+// Gestion de cuentas reales para Firebase Authentication.
 // Ver docs/SEGURIDAD.md para el contexto completo.
+//
+// NOTA: el alta NORMAL de estudiantes YA NO pasa por aqui: el docente los crea
+// desde la app (panel docente -> "Agregar estudiante" / "Importar estudiantes",
+// ver web/src/services/altaCuentas.js). Este script queda para el BOOTSTRAP del
+// docente (su cuenta no puede crearse a si misma) y como herramienta de
+// emergencia (restablecer claves, migrar datos viejos, diagnosticar).
 //
 // Requiere, antes de usarlo:
 //   1. Firebase Console -> Authentication -> Sign-in method -> habilitar
@@ -23,11 +28,14 @@
 //
 // Comandos:
 //   crear-docente <usuario> [clave]
-//       Crea o actualiza la cuenta del docente. Sin clave, se genera una.
+//       BOOTSTRAP. Crea o actualiza la cuenta del docente y siembra su perfil
+//       en usuarios/<uid>. Es la unica corrida de terminal necesaria por
+//       proyecto. Sin clave, se genera una.
 //   crear-estudiante <cursoId> "<nombreSocial>" <studentId> [clave]
-//       Crea o actualiza la cuenta de un estudiante que YA existe en el
-//       roster de ese curso (studentId es su campo `id` en la base de datos).
-//       Sin clave, se genera una.
+//       EMERGENCIA (lo normal es crearlos desde la app). Crea o actualiza la
+//       cuenta de un estudiante que YA existe en el roster de ese curso
+//       (studentId es su campo `id` en la base de datos). Sin clave, se genera
+//       una.
 //   migrar-roster <cursoId>
 //       Recorre el roster real de ese curso, crea una cuenta por cada
 //       estudiante con una clave NUEVA generada al azar (la que estaba en la
@@ -114,7 +122,14 @@ async function registrarClaveGenerada(etiqueta, clave) {
     return archivo;
 }
 
-async function upsertUser(email, password, claims) {
+// Crea o actualiza la cuenta de Authentication (email+clave) y escribe el perfil
+// de autorizacion en `usuarios/<uid>`. El rol/curso YA NO viaja en custom
+// claims: vive en la base de datos y lo leen las reglas (ver database.rules.json
+// y web/src/services/authBackend.js). El Admin SDK salta las reglas, por eso
+// este script puede sembrar el perfil del docente (que resuelve el huevo-gallina
+// de la primera cuenta: el docente no puede escribir su propio perfil si aun no
+// existe).
+async function upsertUser(email, password, perfil) {
     let user;
     try {
         user = await admin.auth().getUserByEmail(email);
@@ -123,7 +138,7 @@ async function upsertUser(email, password, claims) {
         if (error.code !== 'auth/user-not-found') throw error;
         user = await admin.auth().createUser({ email, password });
     }
-    await admin.auth().setCustomUserClaims(user.uid, claims);
+    await admin.database().ref('usuarios/' + user.uid).set(perfil);
     return user;
 }
 
@@ -268,13 +283,16 @@ async function listar(cursoId) {
     const ref = admin.database().ref(cursoDbPath(cursoId, 'students'));
     const snapshot = await ref.once('value');
     const roster = Object.values(snapshot.val() || {}).filter(Boolean);
-    const { users } = await admin.auth().listUsers(1000);
-    const cuentas = users.filter((u) => u.customClaims && u.customClaims.cursoId === cursoId);
+    // El perfil (rol/curso/studentId) vive en `usuarios/<uid>`, no en los claims.
+    const perfiles = (await admin.database().ref('usuarios').once('value')).val() || {};
+    const cuentas = Object.entries(perfiles)
+        .filter(([, p]) => p && p.cursoId === cursoId)
+        .map(([uid, p]) => ({ uid, studentId: p.studentId }));
 
     console.log('Roster de ' + cursoId + ' (' + roster.length + ' estudiantes):');
     for (const s of roster) {
         const nombre = s.nombreSocial || s.nombre;
-        const tieneCuenta = cuentas.some((u) => u.customClaims.studentId === s.id);
+        const tieneCuenta = cuentas.some((u) => u.studentId === s.id);
         const avisos = [
             s.password ? 'aun tiene clave en texto plano en la base' : null,
             s.nombreLegal && s.nombreLegal !== nombre ? 'nombre legal sin migrar a students_privado' : null
@@ -282,17 +300,20 @@ async function listar(cursoId) {
         console.log('  ' + (tieneCuenta ? '[cuenta OK]    ' : '[SIN CUENTA]  ') + nombre +
             (avisos.length ? ' — ' + avisos.join('; ') : ''));
     }
-    const huerfanas = cuentas.filter((u) => !roster.some((s) => s.id === u.customClaims.studentId));
+    const huerfanas = cuentas.filter((u) => !roster.some((s) => s.id === u.studentId));
     if (huerfanas.length) {
-        console.log('Cuentas de Authentication sin estudiante correspondiente en el roster:');
-        huerfanas.forEach((u) => console.log('  ' + u.email));
+        console.log('Perfiles en usuarios/ sin estudiante correspondiente en el roster (uid):');
+        huerfanas.forEach((u) => console.log('  ' + u.uid));
     }
 }
 
 function ayuda() {
     console.log(`Uso: node scripts/gestionar-cuentas.mjs <comando> [argumentos]
 
-  crear-docente <usuario> [clave]
+El alta normal de estudiantes se hace DESDE LA APP (panel docente). Este script
+es para el bootstrap del docente y emergencias.
+
+  crear-docente <usuario> [clave]   (bootstrap: unica corrida necesaria)
   crear-estudiante <cursoId> "<nombreSocial>" <studentId> [clave]
   migrar-roster <cursoId>
   restablecer-clave docente [clave-nueva]
