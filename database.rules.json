@@ -3,85 +3,92 @@
     ".read": false,
     ".write": false,
 
+    "usuarios": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('usuarios').child(auth.uid).child('role').val() === 'docente')",
+        ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
+      }
+    },
+
     "cursos_registro": {
       ".read": true,
-      ".write": "auth != null && auth.token.role === 'docente'"
+      ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
     },
 
     "students": {
-      ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-      ".write": "auth != null && auth.token.role === 'docente'",
+      ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+      ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'",
       "$studentId": {
         "artefactos": {
-          ".write": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')"
+          ".write": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')"
         },
         "vocabularioDescubierto": {
-          ".write": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')"
+          ".write": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')"
         }
       }
     },
     "activities": {
-      ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-      ".write": "auth != null && auth.token.role === 'docente'"
+      ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+      ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
     },
     "arcade": {
-      ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-      ".write": "auth != null && auth.token.role === 'docente'"
+      ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+      ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
     },
     "ruleset": {
-      ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-      ".write": "auth != null && auth.token.role === 'docente'"
+      ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+      ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
     },
     "unidades": {
-      ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-      ".write": "auth != null && auth.token.role === 'docente'"
+      ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+      ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
     },
     "position": {
-      ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-      ".write": "auth != null && auth.token.role === 'docente'"
+      ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+      ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
     },
     "students_privado": {
-      ".read": "auth != null && auth.token.role === 'docente'",
-      ".write": "auth != null && auth.token.role === 'docente'"
+      ".read": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'",
+      ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
     },
 
     "cursos": {
       "$cursoId": {
         "students": {
-          ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-          ".write": "auth != null && auth.token.role === 'docente'",
+          ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+          ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'",
           "$studentId": {
             "artefactos": {
-              ".write": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)"
+              ".write": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)"
             },
             "vocabularioDescubierto": {
-              ".write": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)"
+              ".write": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)"
             }
           }
         },
         "activities": {
-          ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-          ".write": "auth != null && auth.token.role === 'docente'"
+          ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+          ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
         },
         "arcade": {
-          ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-          ".write": "auth != null && auth.token.role === 'docente'"
+          ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+          ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
         },
         "ruleset": {
-          ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-          ".write": "auth != null && auth.token.role === 'docente'"
+          ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+          ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
         },
         "unidades": {
-          ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-          ".write": "auth != null && auth.token.role === 'docente'"
+          ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+          ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
         },
         "position": {
-          ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-          ".write": "auth != null && auth.token.role === 'docente'"
+          ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+          ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
         },
         "students_privado": {
-          ".read": "auth != null && auth.token.role === 'docente'",
-          ".write": "auth != null && auth.token.role === 'docente'"
+          ".read": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'",
+          ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
         }
       }
     },
@@ -89,81 +96,81 @@
     "sandbox": {
       "cursos_registro": {
         ".read": true,
-        ".write": "auth != null && auth.token.role === 'docente'"
+        ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
       },
       "students": {
-        ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-        ".write": "auth != null && auth.token.role === 'docente'",
+        ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+        ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'",
         "$studentId": {
           "artefactos": {
-            ".write": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')"
+            ".write": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')"
           },
           "vocabularioDescubierto": {
-            ".write": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')"
+            ".write": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')"
           }
         }
       },
       "activities": {
-        ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-        ".write": "auth != null && auth.token.role === 'docente'"
+        ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+        ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
       },
       "arcade": {
-        ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-        ".write": "auth != null && auth.token.role === 'docente'"
+        ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+        ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
       },
       "ruleset": {
-        ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-        ".write": "auth != null && auth.token.role === 'docente'"
+        ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+        ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
       },
       "unidades": {
-        ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-        ".write": "auth != null && auth.token.role === 'docente'"
+        ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+        ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
       },
       "position": {
-        ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === '3B-2026')",
-        ".write": "auth != null && auth.token.role === 'docente'"
+        ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === '3B-2026')",
+        ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
       },
       "students_privado": {
-        ".read": "auth != null && auth.token.role === 'docente'",
-        ".write": "auth != null && auth.token.role === 'docente'"
+        ".read": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'",
+        ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
       },
       "cursos": {
         "$cursoId": {
           "students": {
-            ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-            ".write": "auth != null && auth.token.role === 'docente'",
+            ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+            ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'",
             "$studentId": {
               "artefactos": {
-                ".write": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)"
+                ".write": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)"
               },
               "vocabularioDescubierto": {
-                ".write": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)"
+                ".write": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)"
               }
             }
           },
           "activities": {
-            ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-            ".write": "auth != null && auth.token.role === 'docente'"
+            ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+            ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
           },
           "arcade": {
-            ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-            ".write": "auth != null && auth.token.role === 'docente'"
+            ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+            ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
           },
           "ruleset": {
-            ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-            ".write": "auth != null && auth.token.role === 'docente'"
+            ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+            ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
           },
           "unidades": {
-            ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-            ".write": "auth != null && auth.token.role === 'docente'"
+            ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+            ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
           },
           "position": {
-            ".read": "auth != null && (auth.token.role === 'docente' || auth.token.cursoId === $cursoId)",
-            ".write": "auth != null && auth.token.role === 'docente'"
+            ".read": "auth != null && (root.child('usuarios').child(auth.uid).child('role').val() === 'docente' || root.child('usuarios').child(auth.uid).child('cursoId').val() === $cursoId)",
+            ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
           },
           "students_privado": {
-            ".read": "auth != null && auth.token.role === 'docente'",
-            ".write": "auth != null && auth.token.role === 'docente'"
+            ".read": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'",
+            ".write": "auth != null && root.child('usuarios').child(auth.uid).child('role').val() === 'docente'"
           }
         }
       }

@@ -36,5 +36,9 @@ Publicación, direcciones y APK: `docs/DEPLOY.md`.
 
 ## Pendiente importante
 
-La base de datos todavía acepta lecturas y escrituras sin autenticación, y este
-repositorio se publica completo. Leer `docs/SEGURIDAD.md`.
+El código ya exige autenticación por rol: el rol/curso viven en `usuarios/<uid>`
+(solo escribible por el docente) y el alta de estudiantes se hace desde la app,
+sin terminal (`web/src/services/altaCuentas.js`). **Falta activarlo en la consola
+de Firebase** (habilitar Email/Password, bootstrap del docente con
+`gestionar-cuentas.mjs crear-docente`, y desplegar `database.rules.json`).
+Además, este repositorio se publica completo. Leer `docs/SEGURIDAD.md`.
